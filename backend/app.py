@@ -17,13 +17,30 @@ def index():
 def chat():
     user_input = request.json["message"]
     response, action = simple_nlp_response(user_input)
-    
+
     if action == "scrape_news":
-        news = get_latest_news()
-        response = "\n".join(news)
+        tema = None
+        if "política" in user_input.lower():
+            tema = "politica"
+        elif "tecnologia" in user_input.lower():
+            tema = "tecnologia"
+        elif "esporte" in user_input.lower():
+            tema = "esportes"
+
+        news = get_latest_news(filtro=tema)
+        if news:
+            response = "\n\n".join([f"[{n['site']}] {n['title']}" for n in news])
+        else:
+            response = "Não encontrei notícias recentes nesse tema."
 
     save_message(user_input, response)
     return jsonify({"response": response})
+
+@app.route("/news", methods=["GET"])
+def news_by_filter():
+    tema = request.args.get("tema")  # Ex: /news?tema=tecnologia
+    news = get_latest_news(filtro=tema)
+    return jsonify(news)
 
 @app.route("/history", methods=["GET"])
 def history():
@@ -37,5 +54,3 @@ def history():
 
 if __name__ == "__main__":
     app.run(debug=True)
-
-
