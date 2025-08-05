@@ -1,74 +1,112 @@
 import requests
 from bs4 import BeautifulSoup
 import pandas as pd
+import time
 
-def get_latest_news():
-    url = "https://g1.globo.com/"
-    response = requests.get(url)
-    soup = BeautifulSoup(response.text, 'html.parser')
+# Cache simples em memória
+news_cache = {
+    "data": [],
+    "timestamp": 0
+}
 
-    titles = [h2.text for h2 in soup.select("div.feed-post-body-title")[:5]]
-    return titles
- 
- 
-    # CNN Brasil
+# Duração do cache em segundos (5 minutos)
+CACHE_DURATION = 300
+
+def get_latest_news(filtro=None):
+    global news_cache
+
+    # Retornar cache se ainda válido
+    if time.time() - news_cache["timestamp"] < CACHE_DURATION and news_cache["data"]:
+        if filtro:
+            return [n for n in news_cache["data"] if n["tema"] == filtro]
+        return news_cache["data"]
+
+    news_data = []
+
+    # ========== G1 ==========
     try:
-        url_cnn = "https://www.cnnbrasil.com.br/"
-        response = requests.get(url_cnn)
-        soup = BeautifulSoup(response.text, "html.parser")
-        headlines = soup.select("h3.title a")
-        for item in headlines[:5]:
+        url = "https://g1.globo.com/"
+        r = requests.get(url)
+        soup = BeautifulSoup(r.text, 'html.parser')
+        headlines = soup.select("div.feed-post-body-title")[:5]
+        for h in headlines:
+            news_data.append({
+                "site": "G1",
+                "title": h.text.strip(),
+                "url": url,
+                "tema": "politica"  # Exemplo fixo – idealmente você classificaria melhor
+            })
+    except Exception as e:
+        print("Erro G1:", e)
+
+    # ========== CNN ==========
+    try:
+        url = "https://www.cnnbrasil.com.br/"
+        r = requests.get(url)
+        soup = BeautifulSoup(r.text, "html.parser")
+        headlines = soup.select("h3.title a")[:5]
+        for h in headlines:
             news_data.append({
                 "site": "CNN Brasil",
-                "title": item.text.strip(),
-                "url": item["href"]
+                "title": h.text.strip(),
+                "url": h["href"],
+                "tema": "politica"
             })
     except Exception as e:
-        print("Erro ao acessar CNN:", e)
+        print("Erro CNN:", e)
 
-    # BBC Brasil
+    # ========== BBC ==========
     try:
-        url_bbc = "https://www.bbc.com/portuguese"
-        response = requests.get(url_bbc)
-        soup = BeautifulSoup(response.text, "html.parser")
-        headlines = soup.select("a.bbc-1w7jokc")  # ou ajuste para classe certa
-        for item in headlines[:5]:
+        url = "https://www.bbc.com/portuguese"
+        r = requests.get(url)
+        soup = BeautifulSoup(r.text, "html.parser")
+        headlines = soup.select("a.bbc-1w7jokc")[:5]
+        for h in headlines:
             news_data.append({
                 "site": "BBC Brasil",
-                "title": item.text.strip(),
-                "url": "https://www.bbc.com" + item["href"]
+                "title": h.text.strip(),
+                "url": "https://www.bbc.com" + h["href"],
+                "tema": "tecnologia"
             })
     except Exception as e:
-        print("Erro ao acessar BBC:", e)
+        print("Erro BBC:", e)
 
-    # UOL
+    # ========== UOL ==========
     try:
-        url_uol = "https://www.uol.com.br/"
-        response = requests.get(url_uol)
-        soup = BeautifulSoup(response.text, "html.parser")
-        headlines = soup.select("a.thumb-border")  # ou ajuste
-        for item in headlines[:5]:
+        url = "https://www.uol.com.br/"
+        r = requests.get(url)
+        soup = BeautifulSoup(r.text, "html.parser")
+        headlines = soup.select("a.thumb-border")[:5]
+        for h in headlines:
             news_data.append({
                 "site": "UOL",
-                "title": item.text.strip(),
-                "url": item["href"]
+                "title": h.text.strip(),
+                "url": h["href"],
+                "tema": "esportes"
             })
     except Exception as e:
-        print("Erro ao acessar UOL:", e)
+        print("Erro UOL:", e)
 
-    # Estadão
+    # ========== Estadão ==========
     try:
-        url_estadao = "https://www.estadao.com.br/"
-        response = requests.get(url_estadao)
-        soup = BeautifulSoup(response.text, "html.parser")
-        headlines = soup.select("a.link-title")  # ajuste se necessário
-        for item in headlines[:5]:
+        url = "https://www.estadao.com.br/"
+        r = requests.get(url)
+        soup = BeautifulSoup(r.text, "html.parser")
+        headlines = soup.select("a.link-title")[:5]
+        for h in headlines:
             news_data.append({
                 "site": "Estadão",
-                "title": item.text.strip(),
-                "url": item["href"]
+                "title": h.text.strip(),
+                "url": h["href"],
+                "tema": "politica"
             })
     except Exception as e:
-        print("Erro ao acessar Estadão:", e)
+        print("Erro Estadão:", e)
 
+    # Atualiza cache
+    news_cache["data"] = news_data
+    news_cache["timestamp"] = time.time()
+
+    if filtro:
+        return [n for n in news_data if n["tema"] == filtro]
     return news_data
