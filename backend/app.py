@@ -1,8 +1,10 @@
 from flask import Flask, request, jsonify, render_template
-from bot import simple_nlp_response
+from bot.nlp import simple_nlp_response
 from scraper import get_latest_news
 from database import init_db, save_message
 from flask_cors import CORS
+# backend/app.py
+
 
 app = Flask(__name__)
 CORS(app)
@@ -13,6 +15,7 @@ init_db()
 def index():
     return render_template("index.html")
 
+# ...existing code...
 @app.route("/chat", methods=["POST"])
 def chat():
     user_input = request.json["message"]
@@ -20,21 +23,26 @@ def chat():
 
     if action == "scrape_news":
         tema = None
-        if "política" in user_input.lower():
+        user_input_norm = user_input.lower()
+        if "politica" in user_input_norm or "política" in user_input_norm:
             tema = "politica"
-        elif "tecnologia" in user_input.lower():
+        elif "tecnologia" in user_input_norm:
             tema = "tecnologia"
-        elif "esporte" in user_input.lower():
+        elif "esporte" in user_input_norm or "esportes" in user_input_norm:
             tema = "esportes"
 
         news = get_latest_news(filtro=tema)
+        print("DEBUG news:", news)  # Adicione este print para depuração
+
         if news:
-            response = "\n\n".join([f"[{n['site']}] {n['title']}" for n in news])
+            news_response = "\n\n".join([f"[{n['site']}] {n['title']} - {n['url']}" for n in news])
+            response = f"{response}\n\n{news_response}"
         else:
             response = "Não encontrei notícias recentes nesse tema."
 
     save_message(user_input, response)
     return jsonify({"response": response})
+# ...existing code...
 
 @app.route("/news", methods=["GET"])
 def news_by_filter():
