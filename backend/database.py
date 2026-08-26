@@ -1,21 +1,25 @@
-import sqlite3
+import os
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
+from dotenv import load_dotenv
 
-def init_db():
-    conn = sqlite3.connect("chatbot.db")
-    cursor = conn.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_input TEXT,
-            bot_response TEXT
-        )
-    """)
-    conn.commit()
-    conn.close()
+load_dotenv()
 
-def save_message(user_input, bot_response):
-    conn = sqlite3.connect("chatbot.db")
-    cursor = conn.cursor()
-    cursor.execute("INSERT INTO messages (user_input, bot_response) VALUES (?, ?)", (user_input, bot_response))
-    conn.commit()
-    conn.close()
+DATABASE_URL = os.getenv("DATABASE_URL", "mysql+pymysql://root:123456@localhost/bugle_db")
+
+# Ajuste para SQLite não dar erro de thread
+if DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+else:
+    engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()
+
+# Dependência do FastAPI para pegar uma sessão do banco
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

@@ -1,0 +1,496 @@
+@import "tailwindcss";
+
+:root {
+  --bg-color: #f4ecd8; /* Cor de papel antigo */
+  --text-color: #1a1a1a;
+  --border-color: #555; /* Tornamos a borda um cinza mais suave para não poluir tanto */
+  --highlight-color: #d1bfae;
+}
+
+body {
+  font-family: 'Times New Roman', Times, serif;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  margin: 0;
+  padding: 20px;
+  line-height: 1.4;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" opacity="0.05"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100" height="100" filter="url(%23noise)"/></svg>');
+}
+
+/* JORNAL STYLES */
+.newspaper-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 40px;
+  background-color: transparent;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(0,0,0,0.05);
+}
+
+.newspaper-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: bold;
+  border-bottom: 2px solid var(--border-color);
+  border-top: 2px solid var(--border-color);
+  padding: 5px 0;
+  margin-bottom: 20px;
+}
+
+.newspaper-header h1 {
+  font-size: 5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  margin: 0;
+  letter-spacing: -2px;
+  font-family: 'Playfair Display', 'Times New Roman', serif;
+}
+
+.newspaper-header h2 {
+  font-size: 1.2rem;
+  font-weight: normal;
+  text-transform: uppercase;
+  margin: 10px 0 20px 0;
+  letter-spacing: 1px;
+}
+
+.double-line {
+  border: 0;
+  border-top: 3px double var(--border-color);
+  margin: 20px 0;
+}
+
+.single-line {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: 15px 0;
+}
+
+/* Layout Grid */
+.articles-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 50px; /* Mais espaço entre as colunas para "respirar" */
+}
+
+@media (max-width: 900px) {
+  .articles-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .main-column {
+    border-left: none;
+    border-right: none;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    padding: 20px 0;
+  }
+
+  .newspaper-header h1 {
+    font-size: 3.5rem;
+    line-height: 1;
+  }
+
+  .newspaper-header h2 {
+    font-size: 1rem;
+  }
+
+  .newspaper-container {
+    padding: 10px 15px;
+  }
+
+  .header-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 600px) {
+  .newspaper-header h1 {
+    font-size: 2.5rem;
+  }
+  
+  .news-carousel-container {
+    flex-direction: column;
+    padding: 10px;
+  }
+
+  .carousel-nav {
+    transform: rotate(90deg);
+    margin: 10px 0;
+  }
+
+  .carousel-nav:hover {
+    transform: scale(1.2) rotate(90deg);
+  }
+
+  .news-title {
+    font-size: 1.1rem;
+  }
+
+  .chat-box {
+    height: 300px;
+  }
+  
+  .input-area {
+    flex-direction: column;
+  }
+  
+  .footer-content {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+}
+
+/* Tooltip Styles */
+.tooltip {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+  color: #a00; /* Destaque leve se desejar, ou manter cor original */
+}
+
+.tooltip .tooltipText {
+  visibility: hidden;
+  width: 200px;
+  background-color: var(--text-color);
+  color: var(--bg-color);
+  text-align: center;
+  border-radius: 4px;
+  padding: 5px 0;
+  position: absolute;
+  z-index: 1;
+  bottom: 125%; /* Aparece acima do texto */
+  left: 50%;
+  margin-left: -100px;
+  opacity: 0;
+  transition: opacity 0.3s, visibility 0.3s;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 0.9rem;
+  font-weight: normal;
+  text-transform: none;
+  pointer-events: none;
+  letter-spacing: 1px; /* Espaçamento entre as letras adicionado */
+}
+
+.tooltip .tooltipText::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border-width: 5px;
+  border-style: solid;
+  border-color: var(--text-color) transparent transparent transparent;
+}
+
+.tooltip:hover .tooltipText {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Colunas Laterais */
+.side-column h3 {
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  margin-top: 0;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 5px;
+}
+
+.drop-cap::first-letter {
+  font-size: 3.5rem;
+  float: left;
+  line-height: 0.8;
+  padding-right: 8px;
+  padding-top: 4px;
+  font-weight: bold;
+}
+
+.ad-box {
+  border: 2px dashed var(--border-color);
+  padding: 15px;
+  text-align: center;
+  background-color: rgba(0,0,0,0.02);
+}
+
+.ad-box h4 {
+  margin: 5px 0;
+  font-size: 0.9rem;
+}
+
+.quote {
+  font-style: italic;
+  font-size: 0.9rem;
+  margin: 15px 0;
+}
+
+.social-links {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.social-btn {
+  background-color: var(--text-color);
+  color: var(--bg-color);
+  border: none;
+  padding: 5px 15px;
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Coluna Central / Chatbot */
+.main-column {
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  padding: 0 40px; /* Aumentamos o respiro interno da coluna principal */
+}
+
+.section-title {
+  text-align: center;
+  font-size: 2rem;
+  text-transform: uppercase;
+  margin-top: 0;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  text-align: center;
+  font-style: italic;
+  margin-top: 0;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 15px;
+}
+
+/* Chat UI */
+.chat-container {
+  background-color: rgba(255,255,255,0.3);
+  border: 1px solid var(--border-color);
+  padding: 15px;
+}
+
+.chat-box {
+  height: 400px;
+  overflow-y: auto;
+  border: 1px inset var(--border-color);
+  padding: 15px;
+  margin-bottom: 15px;
+  background-color: #fffaf0;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.message {
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px dotted rgba(0,0,0,0.2);
+  white-space: pre-wrap;
+}
+
+.user-message {
+  text-align: right;
+  font-weight: bold;
+}
+
+.bot-message {
+  text-align: left;
+}
+
+.input-area {
+  display: flex;
+  gap: 10px;
+}
+
+.input-area input[type="text"] {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid var(--border-color);
+  background-color: transparent;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.input-area input[type="text"]:focus {
+  outline: none;
+  background-color: rgba(255,255,255,0.5);
+}
+
+.btn-send {
+  padding: 10px 20px;
+  background-color: var(--text-color);
+  color: var(--bg-color);
+  border: none;
+  font-family: inherit;
+  font-weight: bold;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-send:hover {
+  background-color: #444;
+}
+
+/* Carrossel de Notícias */
+.news-section {
+  background-color: #fffaf0;
+  border: 1px solid var(--border-color);
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+.news-carousel-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 120px;
+  background-color: rgba(0,0,0,0.03);
+  padding: 15px;
+  border: 1px dotted var(--border-color);
+}
+
+.carousel-nav {
+  cursor: pointer;
+  font-size: 2rem;
+  user-select: none;
+  padding: 0 10px;
+  color: var(--border-color);
+  transition: transform 0.2s;
+}
+
+.carousel-nav:hover {
+  transform: scale(1.2);
+}
+
+.carousel-content {
+  flex: 1;
+  text-align: center;
+  padding: 0 20px;
+  transition: opacity 0.3s ease;
+}
+
+.news-tag {
+  background-color: var(--text-color);
+  color: var(--bg-color);
+  font-size: 0.7rem;
+  padding: 2px 5px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.news-title {
+  font-family: 'Playfair Display', 'Times New Roman', serif;
+  font-size: 1.4rem;
+  margin: 10px 0;
+  line-height: 1.2;
+}
+
+.news-source {
+  font-style: italic;
+  font-size: 0.9rem;
+  color: #555;
+  margin: 0;
+}
+
+.carousel-indicators {
+  text-align: center;
+  margin-top: 10px;
+}
+
+.indicator-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background-color: #ccc;
+  border-radius: 50%;
+  margin: 0 4px;
+  cursor: pointer;
+}
+
+.indicator-dot.active {
+  background-color: var(--border-color);
+}
+
+/* Feed Contínuo (Teletipo) - Agora com rolagem manual e Ver Mais */
+.teletype-feed-container {
+  height: 350px;
+  overflow-y: auto; /* Permite rolagem manual se ultrapassar o limite */
+  position: relative;
+  background-color: #fffaf0;
+  border: 1px inset var(--border-color);
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+/* Removemos a gradiente inferior/superior para não bloquear o clique e leitura final */
+
+.teletype-feed {
+  width: 100%;
+}
+
+.teletype-feed p {
+  margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px dashed var(--border-color);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.9rem;
+}
+
+/* Scrollbar rústica pro teletipo */
+.teletype-feed-container::-webkit-scrollbar {
+  width: 8px;
+}
+.teletype-feed-container::-webkit-scrollbar-track {
+  background: rgba(0,0,0,0.05); 
+}
+.teletype-feed-container::-webkit-scrollbar-thumb {
+  background: var(--border-color); 
+}
+
+/* Botão de Ver Mais */
+.btn-ver-mais {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  text-align: center;
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  font-family: inherit;
+  font-weight: bold;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: all 0.2s;
+}
+
+.btn-ver-mais:hover {
+  background-color: var(--text-color);
+  color: var(--bg-color);
+}
+
+/* Footer */
+.newspaper-footer {
+  margin-top: 40px;
+}
+
+.footer-content {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: 0.9rem;
+  padding: 10px 0;
+  border-bottom: 3px double var(--border-color);
+  text-transform: uppercase;
+}

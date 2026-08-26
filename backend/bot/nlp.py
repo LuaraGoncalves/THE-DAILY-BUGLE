@@ -1,10 +1,26 @@
 from .utils import normalize_text
 from .keywords import KEYWORD_CATEGORIES
 
+HELP_TEXT = (
+    "Posso buscar notícias para você. Tente pedir por: geral, urgente, política, "
+    "economia, tecnologia ou esportes."
+)
+
+GREETINGS = {"oi", "ola", "olá", "bom dia", "boa tarde", "boa noite"}
+
 def simple_nlp_response(user_input):
     normalized_input = normalize_text(user_input)
     input_words = set(normalized_input.split())
     print(f"[DEBUG] Normalized Input Words: {input_words}")
+
+    if not normalized_input:
+        return "Digite um tema para eu procurar notícias.", None, None
+
+    if normalized_input in GREETINGS:
+        return f"Olá! {HELP_TEXT}", None, None
+
+    if any(word in input_words for word in {"ajuda", "help", "opcoes", "opções"}):
+        return HELP_TEXT, None, None
 
     scores = {category: 0 for category in KEYWORD_CATEGORIES}
     
@@ -28,7 +44,7 @@ def simple_nlp_response(user_input):
             return f"Buscando notícias sobre {best_category}...", "scrape_news", best_category
 
     # Fallback
-    if "noticia" in input_words or "news" in input_words:
-        return "Sobre qual tema você gostaria de ver as notícias? (politica, tecnologia, esportes)", "clarify_news", None
+    if "noticia" in input_words or "noticias" in input_words or "news" in input_words:
+        return f"Sobre qual tema você gostaria de ver as notícias? {HELP_TEXT}", "clarify_news", None
 
-    return "Desculpe, não entendi. Pode reformular?", None, None
+    return f"Desculpe, não entendi. {HELP_TEXT}", None, None
