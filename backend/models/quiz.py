@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer, String, Text, Enum, JSON, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, Enum, JSON
 from database import Base
 
 class GameQuiz(Base):

@@ -1,37 +1,28 @@
 # The Daily Bugle
 
-The Daily Bugle é um projeto full-stack de jornal digital interativo. A aplicação simula a experiência de um jornal online com visual clássico, trazendo notícias, chatbot informativo, cadastro de usuários, fluxo de assinatura e uma área de entretenimento com jogos.
-
-## Sobre o Projeto
-
-O objetivo do projeto é reunir informação e interação em uma única plataforma. O usuário pode acompanhar manchetes, acessar uma timeline de notícias, conversar com um chatbot para buscar assuntos específicos e acessar jogos diários como quiz, enigmas, desafio lógico e palavras cruzadas.
+The Daily Bugle e um jornal digital interativo feito com **FastAPI**, **Next.js** e **MySQL**. O projeto traz uma experiencia de jornal classico com noticias, chatbot, cadastro de usuarios, assinatura digital e jogos.
 
 ## Funcionalidades
 
-- Página inicial com visual de jornal clássico
+- Capa em estilo jornal classico
 - Carrossel de manchetes
-- Feed de notícias em estilo timeline
-- Filtro de notícias por tema
-- Chatbot informativo para buscar notícias por categoria
-- Cadastro e login de usuários
-- Verificação de conta por código enviado por e-mail
-- Fluxo de assinatura digital
-- Área de entretenimento com:
-  - Quiz do dia
-  - Enigma do redator
-  - Desafio lógico
-  - Tirinha diária
-  - Palavras cruzadas
-- Indicadores em tempo real, como temperatura e cotação de moedas
+- Timeline de noticias
+- Timeline com filtro por editoria e busca por termo livre
+- Chatbot Redator-Chefe
+- Cadastro, login e verificacao por codigo (expira em 15 min, limite de tentativas)
+- Pagina de planos de assinatura (demonstrativa, sem cobranca)
+- Jogos do dia: quiz, enigma, logica, tirinha e palavras cruzadas
+- Indicadores de clima e cambio
+- Backend pronto para rodar com Docker e MySQL
 
-## Tecnologias Utilizadas
+## Tecnologias
 
 ### Backend
 
 - Python
 - FastAPI
 - SQLAlchemy
-- MySQL ou SQLite
+- MySQL
 - BeautifulSoup
 - Requests
 - Bcrypt
@@ -43,123 +34,94 @@ O objetivo do projeto é reunir informação e interação em uma única platafo
 - TypeScript
 - CSS
 
-## Estrutura do Projeto
+### Infra
+
+- Docker
+- Docker Compose
+
+## Como Rodar com Docker
+
+Na raiz do projeto:
+
+```powershell
+cd C:\informative-chatbot
+copy .env.example .env
+docker compose up --build
+```
+
+Depois acesse:
 
 ```text
-THE-DAILY-BUGLE/
-├── backend/
-│   ├── bot/
-│   ├── models/
-│   ├── routes/
-│   ├── utils/
-│   ├── database.py
-│   ├── main.py
-│   ├── scraper.py
-│   ├── seed.py
-│   └── requirements.txt
-├── frontend-next/
-│   ├── public/
-│   ├── src/
-│   │   ├── app/
-│   │   └── lib/
-│   ├── package.json
-│   └── next.config.ts
-├── .gitignore
-└── README.md
+Frontend: http://localhost:3000
+Backend:  http://localhost:8000
+API Docs: http://localhost:8000/docs
 ```
 
-## Como Rodar o Projeto
+Os jogos iniciais são cadastrados automaticamente quando o backend inicia. Para rodar o seed manualmente:
 
-### 1. Clonar o repositório
-
-```bash
-git clone https://github.com/LuaraGoncalves/THE-DAILY-BUGLE.git
-cd THE-DAILY-BUGLE
+```powershell
+docker compose exec backend python seed.py
 ```
 
-### 2. Configurar o backend
+Para parar tudo:
 
-Entre na pasta do backend:
-
-```bash
-cd backend
+```powershell
+docker compose down
 ```
 
-Crie e ative um ambiente virtual:
+Para apagar tambem o banco Docker:
 
-```bash
-python -m venv .venv
+```powershell
+docker compose down -v
 ```
 
-No Windows:
+## Como Rodar Localmente sem Docker
 
-```bash
-.venv\Scripts\activate
+### Backend
+
+```powershell
+cd C:\informative-chatbot\backend
+..\.venv\Scripts\Activate.ps1
+uvicorn main:app --reload
 ```
 
-Instale as dependências:
+### Frontend
 
-```bash
-pip install -r requirements.txt
+```powershell
+cd C:\informative-chatbot\frontend-next
+npm install
+npm run dev
 ```
 
-Crie um arquivo `.env` com base no arquivo `.env.example`.
+## Variaveis de Ambiente
 
-Exemplo usando SQLite:
+Arquivo `.env` da raiz, usado pelo Docker:
 
 ```env
-DATABASE_URL=sqlite:///./bugle.db
+MYSQL_DATABASE=bugle_db
+MYSQL_USER=daily_bugle
+MYSQL_PASSWORD=daily_bugle_password
+MYSQL_ROOT_PASSWORD=daily_bugle_root_password
+
+DATABASE_URL=mysql+pymysql://daily_bugle:daily_bugle_password@db:3306/bugle_db
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+
 EMAIL_API_KEY=sua_chave_de_api_aqui
 EMAIL_FROM=onboarding@resend.dev
 ```
 
-Rode o backend:
+Em producao, troque:
 
-```bash
-uvicorn main:app --reload
-```
+- `MYSQL_PASSWORD`
+- `MYSQL_ROOT_PASSWORD`
+- `DATABASE_URL`
+- `CORS_ORIGINS`
+- `NEXT_PUBLIC_API_BASE_URL`
+- `EMAIL_API_KEY`
+- `EMAIL_FROM`
 
-A API ficará disponível em:
-
-```text
-http://localhost:8000
-```
-
-### 3. Popular os jogos no banco
-
-Com o backend configurado, execute:
-
-```bash
-python seed.py
-```
-
-### 4. Configurar o frontend
-
-Em outro terminal, entre na pasta do frontend:
-
-```bash
-cd frontend-next
-```
-
-Instale as dependências:
-
-```bash
-npm install
-```
-
-Rode o frontend:
-
-```bash
-npm run dev
-```
-
-O site ficará disponível em:
-
-```text
-http://localhost:3000
-```
-
-## Rotas Principais da API
+## Rotas Principais
 
 ```text
 GET    /
@@ -170,20 +132,43 @@ DELETE /history
 GET    /news/carousel
 GET    /news/teletype
 GET    /news/all
+GET    /news/search?q=termo
 GET    /games/daily
 POST   /games/check
+GET    /games/comic
 POST   /register
 POST   /verify
 POST   /login
 POST   /subscribe
 ```
 
-## Observações
+## Estrutura
 
-O projeto usa raspagem de notícias em sites externos, então alguns resultados podem variar dependendo da disponibilidade dos sites consultados.
+```text
+THE-DAILY-BUGLE/
+├── backend/
+│   ├── bot/
+│   ├── models/
+│   ├── routes/
+│   ├── utils/
+│   ├── Dockerfile
+│   ├── database.py
+│   ├── main.py
+│   ├── scraper.py
+│   ├── seed.py
+│   └── requirements.txt
+├── frontend-next/
+│   ├── public/
+│   ├── src/
+│   ├── Dockerfile
+│   └── package.json
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
 
-O envio de e-mail funciona em modo de desenvolvimento quando não há chave configurada, exibindo o código no terminal do backend.
+## Observacoes
 
-## Status
+O projeto busca noticias de fontes externas. Por isso, os resultados podem mudar conforme disponibilidade dos sites e do Google News.
 
-Projeto em desenvolvimento.
+Quando `EMAIL_API_KEY` nao esta configurada, o backend simula o envio de e-mail e mostra o codigo no terminal.

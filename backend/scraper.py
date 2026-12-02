@@ -2,17 +2,16 @@ import requests
 from bs4 import BeautifulSoup
 import time
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote_plus
+import xml.etree.ElementTree as ET
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36",
     "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8"
 }
 
-# Cache simples em memória
-news_cache = {
-    "data": {},
-    "timestamp": 0
-}
+# Cache simples em memória: cada chave guarda (timestamp, dados)
+news_cache = {"data": {}}
 CACHE_DURATION = 300  # 5 minutos
 
 # Configuração centralizada para os scrapers
@@ -47,8 +46,6 @@ SCRAPER_CONFIG = {
 
 def _scrape_site(config, tema):
     """Função auxiliar para raspar um único site."""
-    time.sleep(1)
-    headers = HEADERS
     try:
         response = requests.get(config["url"], headers=HEADERS, timeout=10)
         response.raise_for_status()
@@ -88,24 +85,37 @@ def _scrape_site(config, tema):
         print(f"Erro inesperado ao processar {config['url']}: {e}")
         return []
 
+def _cache_get(key):
+    entry = news_cache["data"].get(key)
+    if entry and time.time() - entry[0] < CACHE_DURATION:
+        return entry[1]
+    return None
+
+def _cache_set(key, value):
+    news_cache["data"][key] = (time.time(), value)
+
+def _unique_news(news_items):
+    unique_news = []
+    seen = set()
+    for item in news_items:
+        key = (item.get("title", "").strip().lower(), item.get("url", "").strip())
+        if key not in seen:
+            seen.add(key)
+            unique_news.append(item)
+    return unique_news
+
 def get_latest_news(filtro=None):
     """
     Busca as últimas notícias com base em um filtro de categoria.
     Se nenhum filtro for fornecido, busca de todas as categorias.
     """
-    global news_cache
-    current_time = time.time()
-
     # Chave de cache baseada no filtro
     cache_key = filtro if filtro else "all"
 
-    # Verifica o cache
-    if cache_key in news_cache["data"] and current_time - news_cache.get("timestamp", 0) < CACHE_DURATION:
-        print(f"Retornando notícias do cache para o filtro: '{cache_key}'")
-        return news_cache["data"][cache_key]
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
 
-    print(f"Buscando novas notícias para o filtro: '{cache_key}'")
-    
     sites_to_scrape = []
     
     # Se o filtro não for encontrado, cai no "geral" por padrão (fallback)
@@ -127,16 +137,61 @@ def get_latest_news(filtro=None):
             except Exception as exc:
                 print(f'A raspagem gerou uma exceção: {exc}')
 
-    unique_news = []
-    seen = set()
-    for item in all_news:
-        key = (item.get("title", "").strip().lower(), item.get("url", "").strip())
-        if key not in seen:
-            seen.add(key)
-            unique_news.append(item)
+    unique_news = _unique_news(all_news)
 
-    # Atualiza o cache
-    news_cache["data"][cache_key] = unique_news
-    news_cache["timestamp"] = current_time
+    # Só guarda no cache quando algo foi encontrado, para tentar de novo se as fontes falharem
+    if unique_news:
+        _cache_set(cache_key, unique_news)
 
     return unique_news
+
+def search_news_by_term(term, limit=8):
+    """
+    Busca notícias recentes por um termo livre, como o nome de uma pessoa,
+    cidade, empresa ou assunto específico.
+    """
+    cleaned_term = " ".join(str(term).split())
+    if not cleaned_term:
+        return []
+
+    cache_key = f"search:{cleaned_term.lower()}"
+
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    encoded_term = quote_plus(cleaned_term)
+    url = f"https://news.google.com/rss/search?q={encoded_term}&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=10)
+        response.raise_for_status()
+        results = []
+        root = ET.fromstring(response.content)
+
+        for item in root.findall("./channel/item")[:limit]:
+            title = item.findtext("title", default="").strip()
+            link = item.findtext("link", default="").strip()
+            source_tag = item.find("source")
+            source = source_tag.text.strip() if source_tag is not None and source_tag.text else "Google News"
+            published_at = item.findtext("pubDate", default="").strip()
+
+            if title and link:
+                results.append({
+                    "site": source,
+                    "title": title,
+                    "url": link,
+                    "tema": "busca",
+                    "published_at": published_at
+                })
+
+        unique_results = _unique_news(results)
+        if unique_results:
+            _cache_set(cache_key, unique_results)
+        return unique_results
+    except requests.RequestException as e:
+        print(f"Erro ao buscar notícias por termo '{cleaned_term}': {e}")
+        return []
+    except Exception as e:
+        print(f"Erro inesperado ao buscar notícias por termo '{cleaned_term}': {e}")
+        return []

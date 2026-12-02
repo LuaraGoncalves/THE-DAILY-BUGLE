@@ -1,6 +1,7 @@
 import os
 import time
 import sys
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -9,7 +10,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from database import Base, engine, get_db
+from database import Base, check_database_connection, engine
 from routes.user_routes import router as user_router
 from routes.games_routes import router as games_router
 from routes.news_routes import router as news_router
@@ -21,12 +22,25 @@ from models.enigma import GameEnigma
 from models.logic import GameLogic
 from models.quiz_result import QuizResult
 from models.message import MessageModel
+from models.private_message import PrivateMessage
 
+from seed import seed_games
 from utils.logger import logger
 
-Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Informative Chatbot API")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    seed_games(verbose=False)
+    logger.info("A API do The Daily Bugle iniciou.")
+    yield
+
+
+app = FastAPI(title="The Daily Bugle API", lifespan=lifespan)
+
+def get_allowed_origins():
+    origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+    return [origin.strip() for origin in origins.split(",") if origin.strip()]
 
 class LoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -72,24 +86,17 @@ async def global_exception_handler(request: Request, exc: Exception):
     # ou podemos logar aqui caso falhe fora da cadeia
     return JSONResponse(
         status_code=500,
-        content={"message": "Internal server error occurred. Check the logs."},
-        headers={"Access-Control-Allow-Origin": "*"}
+        content={"detail": "Erro interno no servidor. Consulte os logs."}
     )
 
-@app.on_event("startup")
-async def startup_event():
-    logger.info("A API do Informative Chatbot iniciou.")
-
-# Configuração CORS (permitindo o frontend do Next.js se comunicar)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Na produção, mude para a URL do seu frontend
+    allow_origins=get_allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Registrando os Routers da Arquitetura Limpa
 app.include_router(user_router)
 app.include_router(games_router)
 app.include_router(news_router)
@@ -97,8 +104,9 @@ app.include_router(chat_router)
 
 @app.get("/")
 def read_root():
-    return {"message": "Bem vindo ao backend FastAPI do Informative Chatbot!"}
+    return {"message": "Bem-vindo à API do The Daily Bugle! Documentação em /docs."}
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "Informative Chatbot API"}
+    check_database_connection()
+    return {"status": "ok", "service": "The Daily Bugle API", "database": "ok"}

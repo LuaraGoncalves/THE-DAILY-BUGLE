@@ -1,155 +1,198 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { apiUrl } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Masthead, SiteFooter } from "@/components/Masthead";
+import { apiFetch, errorMessage, TEMA_LABELS, uniqueByTitle, type News } from "@/lib/api";
 
-interface News {
-  site: string;
-  title: string;
-  url: string;
-  tema?: string;
+const TEMAS = ["todos", "geral", "urgente", "politica", "economia", "tecnologia", "esportes"];
+const PAGE_SIZE = 24;
+
+// Intercala as editorias para a timeline não ficar com dezenas de matérias do mesmo tema em sequência
+function interleave(items: News[]) {
+  const groups = new Map<string, News[]>();
+  for (const item of items) {
+    const key = item.tema || "geral";
+    groups.set(key, [...(groups.get(key) || []), item]);
+  }
+  const result: News[] = [];
+  const queues = [...groups.values()];
+  while (queues.some((q) => q.length)) {
+    for (const q of queues) {
+      const next = q.shift();
+      if (next) result.push(next);
+    }
+  }
+  return result;
+}
+
+function formatDate(value?: string) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 export default function FeedPage() {
-  const [newsFeed, setNewsFeed] = useState<News[]>([]);
-  const [displayedNewsCount, setDisplayedNewsCount] = useState(20);
+  const [feed, setFeed] = useState<News[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedTema, setSelectedTema] = useState("todos");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [error, setError] = useState("");
+  const [tema, setTema] = useState("todos");
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<News[] | null>(null);
+  const [searchedTerm, setSearchedTerm] = useState("");
 
-  const fetchFullFeed = async () => {
-      try {
-        // Chama a rota "all" que vai disparar todos os scrapers de todas as categorias ao mesmo tempo
-        setErrorMsg("");
-        const response = await fetch(apiUrl("/news/all"));
-        const data = await response.json();
-        
-        if (data && data.length > 0) {
-          // Remove duplicadas caso algum scraper sobreponha a mesma matéria
-          const uniqueNews = data.reduce((acc: News[], current: News) => {
-            const x = acc.find(item => item.title === current.title);
-            if (!x) {
-              return acc.concat([current]);
-            } else {
-              return acc;
-            }
-          }, []);
-
-          // Dá uma misturada simples (shuffle) pra não ficar dezenas de matérias de "esportes" em seguida, por exemplo.
-          const shuffled = uniqueNews.sort(() => 0.5 - Math.random());
-          setNewsFeed(shuffled);
-        }
-      } catch (err) {
-        console.error("Erro ao buscar o acervo completo da timeline:", err);
-        setErrorMsg("Não consegui carregar a timeline. Confira se o backend está ligado.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-  useEffect(() => {
-    fetchFullFeed();
+  const loadFeed = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<News[]>("/news/all");
+      setFeed(interleave(uniqueByTitle(data)));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleVerMais = () => {
-    // Se a exibição atual + 20 ultrapassar o array, fazemos um novo request pra API e somamos 
-    if (displayedNewsCount + 20 >= newsFeed.length) {
-      fetchFullFeed();
+  useEffect(() => {
+    loadFeed();
+  }, [loadFeed]);
+
+  const runSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const term = query.trim();
+    if (term.length < 2) return;
+    setLoading(true);
+    setError("");
+    try {
+      const data = await apiFetch<News[]>(`/news/search?q=${encodeURIComponent(term)}`);
+      setSearchResults(uniqueByTitle(data));
+      setSearchedTerm(term);
+      setVisible(PAGE_SIZE);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
     }
-    setDisplayedNewsCount(prev => prev + 20);
   };
 
+  const clearSearch = () => {
+    setSearchResults(null);
+    setSearchedTerm("");
+    setQuery("");
+  };
+
+  const filtered = useMemo(() => {
+    if (searchResults) return searchResults;
+    return tema === "todos" ? feed : feed.filter((n) => n.tema === tema);
+  }, [feed, tema, searchResults]);
+
+  const shown = filtered.slice(0, visible);
+
   return (
-    <div className="newspaper-container" style={{ maxWidth: '800px' }}>
-      <header className="newspaper-header" style={{ marginBottom: '10px' }}>
-        <h1>TIMELINE DO BUGLE</h1>
-        <hr className="double-line" />
-      </header>
+    <div className="page">
+      <Masthead compact />
 
-      <div style={{ textAlign: 'center', marginBottom: '30px' }}>
-        <Link href="/" className="btn-send" style={{ textDecoration: 'none', display: 'inline-block' }}>
-          &#8592; VOLTAR PARA A CAPA
-        </Link>
-      </div>
+      <section className="page-intro">
+        <p className="kicker">Timeline</p>
+        <h2>Tudo o que saiu do prelo hoje</h2>
+        <p className="muted">
+          Manchetes agregadas dos principais veículos brasileiros, atualizadas a cada cinco minutos. Filtre por editoria ou
+          busque qualquer assunto.
+        </p>
+      </section>
 
-      <main className="newspaper-content">
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '20px' }}>
-          {["todos", "geral", "urgente", "politica", "economia", "tecnologia", "esportes"].map((tema) => (
+      <div className="feed-toolbar">
+        <div className="chips" role="tablist" aria-label="Editorias">
+          {TEMAS.map((t) => (
             <button
-              key={tema}
-              className="btn-ver-mais"
-              onClick={() => setSelectedTema(tema)}
-              style={{ width: 'auto', padding: '8px 12px', backgroundColor: selectedTema === tema ? 'var(--text-color)' : 'transparent', color: selectedTema === tema ? 'var(--bg-color)' : 'inherit' }}
+              key={t}
+              role="tab"
+              aria-selected={!searchResults && tema === t}
+              className={`chip ${!searchResults && tema === t ? "active" : ""}`}
+              onClick={() => {
+                clearSearch();
+                setTema(t);
+                setVisible(PAGE_SIZE);
+              }}
             >
-              {tema.toUpperCase()}
+              {t === "todos" ? "Todas" : TEMA_LABELS[t]}
             </button>
           ))}
         </div>
+        <form className="feed-search" onSubmit={runSearch} role="search">
+          <input
+            className="input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar assunto…"
+            aria-label="Buscar notícias"
+            maxLength={100}
+          />
+          <button className="btn btn-primary" type="submit" disabled={query.trim().length < 2}>
+            Buscar
+          </button>
+        </form>
+      </div>
 
-        {errorMsg && <p style={{ textAlign: 'center', color: '#a00', fontWeight: 'bold' }}>{errorMsg}</p>}
+      {searchResults && (
+        <p className="muted" style={{ marginTop: -8 }}>
+          {searchResults.length} resultado(s) para <strong>“{searchedTerm}”</strong> ·{" "}
+          <button className="link-button" onClick={clearSearch}>voltar à timeline</button>
+        </p>
+      )}
 
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error}{" "}
+          <button className="link-button" onClick={loadFeed}>Tentar de novo</button>
+        </p>
+      )}
+
+      <main>
         {loading ? (
-          <p style={{ textAlign: 'center', fontStyle: 'italic', fontFamily: '"Courier New", Courier, monospace' }}>
-            O telegrafista está conectando os cabos... aguarde.
-          </p>
-        ) : (
-          <div className="timeline-container" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {newsFeed.length > 0 ? (
-              newsFeed
-                .filter((news) => selectedTema === "todos" || news.tema === selectedTema)
-                .slice(0, displayedNewsCount)
-                .map((news, idx) => (
-                <div 
-                  key={idx} 
-                  className="timeline-card" 
-                  style={{
-                    backgroundColor: '#fffaf0',
-                    border: '1px solid var(--border-color)',
-                    padding: '20px',
-                    boxShadow: '2px 2px 0px rgba(0,0,0,0.1)'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', borderBottom: '1px dashed var(--border-color)', paddingBottom: '5px' }}>
-                    <span style={{ fontWeight: 'bold', fontFamily: '"Courier New", Courier, monospace', fontSize: '0.9rem' }}>
-                      {news.site}
-                    </span>
-                    <span style={{ fontSize: '0.8rem', color: '#555', textTransform: 'uppercase' }}>
-                      {news.tema || 'PLANTÃO'}
-                    </span>
-                  </div>
-                  <h3 style={{ fontSize: '1.4rem', fontFamily: '"Playfair Display", "Times New Roman", serif', margin: '10px 0' }}>
-                    <a href={news.url} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
-                      {news.title}
-                    </a>
-                  </h3>
-                  <a href={news.url} target="_blank" rel="noreferrer" style={{ color: 'var(--border-color)', fontSize: '0.9rem', fontWeight: 'bold', textDecoration: 'underline' }}>
-                    LER MATÉRIA COMPLETA
-                  </a>
-                </div>
-              ))
-            ) : (
-              <p style={{ textAlign: 'center' }}>Nenhuma notícia encontrada nos cabos do telégrafo hoje.</p>
-            )}
-            
-            {newsFeed.length > displayedNewsCount && (
-              <button 
-                className="btn-ver-mais" 
-                onClick={handleVerMais} 
-                style={{ marginTop: '20px', padding: '15px' }}
-              >
-                VER MAIS NOTÍCIAS DA BOBINA...
-              </button>
-            )}
-
-            {!loading && newsFeed.length > 0 && newsFeed.length <= displayedNewsCount && (
-              <p style={{textAlign: "center", fontStyle: "italic", fontSize: "0.8rem", color: "#666", marginTop: '20px'}}>
-                -- Fim da Bobina --
-              </p>
-            )}
+          <div className="feed-grid" aria-busy="true">
+            {Array.from({ length: 9 }).map((_, i) => (
+              <div className="feed-card" key={i}>
+                <span className="skeleton skeleton-line" style={{ width: "40%", height: "0.6em" }} />
+                <span className="skeleton skeleton-line" style={{ width: "100%", height: "1.1em" }} />
+                <span className="skeleton skeleton-line" style={{ width: "75%", height: "1.1em" }} />
+              </div>
+            ))}
           </div>
+        ) : shown.length > 0 ? (
+          <>
+            <div className="feed-grid">
+              {shown.map((news) => (
+                <article className="feed-card" key={news.url}>
+                  <div className="feed-card-meta">
+                    <span className="kicker" style={{ margin: 0 }}>{TEMA_LABELS[news.tema || "geral"] ?? news.tema}</span>
+                    <span className="byline">{formatDate(news.published_at) ?? ""}</span>
+                  </div>
+                  <h3>
+                    <a href={news.url} target="_blank" rel="noreferrer">{news.title}</a>
+                  </h3>
+                  <span className="byline">{news.site}</span>
+                </article>
+              ))}
+            </div>
+            <div className="feed-end">
+              {filtered.length > visible ? (
+                <button className="btn" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+                  Carregar mais ({filtered.length - visible} restantes)
+                </button>
+              ) : (
+                <p className="byline">— Fim da bobina —</p>
+              )}
+            </div>
+          </>
+        ) : (
+          !error && <p className="empty">Nenhuma notícia encontrada nos cabos do telégrafo.</p>
         )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

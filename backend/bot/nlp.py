@@ -7,11 +7,24 @@ HELP_TEXT = (
 )
 
 GREETINGS = {"oi", "ola", "olá", "bom dia", "boa tarde", "boa noite"}
+SEARCH_PREFIXES = (
+    "noticias sobre ",
+    "noticias de ",
+    "noticia sobre ",
+    "noticia de ",
+    "buscar noticias sobre ",
+    "buscar noticias de ",
+    "busque noticias sobre ",
+    "busque noticias de ",
+    "procure noticias sobre ",
+    "procure noticias de ",
+    "quero noticias sobre ",
+    "quero noticias de ",
+)
 
 def simple_nlp_response(user_input):
     normalized_input = normalize_text(user_input)
     input_words = set(normalized_input.split())
-    print(f"[DEBUG] Normalized Input Words: {input_words}")
 
     if not normalized_input:
         return "Digite um tema para eu procurar notícias.", None, None
@@ -21,6 +34,13 @@ def simple_nlp_response(user_input):
 
     if any(word in input_words for word in {"ajuda", "help", "opcoes", "opções"}):
         return HELP_TEXT, None, None
+
+    # Pedidos com assunto explícito devem preservar a busca completa.
+    for prefix in SEARCH_PREFIXES:
+        if normalized_input.startswith(prefix):
+            term = normalized_input[len(prefix):].strip()
+            if term:
+                return f"Buscando notícias sobre {term}...", "search_news", term
 
     scores = {category: 0 for category in KEYWORD_CATEGORIES}
     
@@ -34,17 +54,27 @@ def simple_nlp_response(user_input):
                 # A pontuação é baseada no número de palavras na palavra-chave correspondente
                 scores[category] += len(keyword_words)
     
-    print(f"[DEBUG] Keyword Scores: {scores}")
 
     # Encontra a categoria com a maior pontuação
     if any(s > 0 for s in scores.values()):
         best_category = max(scores, key=scores.get)
         if scores[best_category] > 0:
-            print(f"[DEBUG] Best Match: '{best_category}' with score {scores[best_category]}")
             return f"Buscando notícias sobre {best_category}...", "scrape_news", best_category
 
-    # Fallback
+    search_term = normalized_input
+    for prefix in SEARCH_PREFIXES:
+        if search_term.startswith(prefix):
+            search_term = search_term.replace(prefix, "", 1).strip()
+            break
+
+    if search_term and search_term != normalized_input:
+        return f"Buscando notícias recentes sobre {search_term}...", "search_news", search_term
+
+    # Fallback para pedidos vagos de notícias, sem assunto específico.
     if "noticia" in input_words or "noticias" in input_words or "news" in input_words:
         return f"Sobre qual tema você gostaria de ver as notícias? {HELP_TEXT}", "clarify_news", None
+
+    if search_term:
+        return f"Buscando notícias recentes sobre {search_term}...", "search_news", search_term
 
     return f"Desculpe, não entendi. {HELP_TEXT}", None, None

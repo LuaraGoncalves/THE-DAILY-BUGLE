@@ -1,20 +1,44 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Playfair_Display, Libre_Baskerville, IBM_Plex_Mono, UnifrakturMaguntia } from "next/font/google";
+import { AuthProvider } from "@/components/AuthProvider";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const display = Playfair_Display({
+  variable: "--font-display",
   subsets: ["latin"],
+  weight: ["400", "700", "900"],
+  style: ["normal", "italic"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const body = Libre_Baskerville({
+  variable: "--font-body",
   subsets: ["latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+});
+
+const mono = IBM_Plex_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+const blackletter = UnifrakturMaguntia({
+  variable: "--font-blackletter",
+  subsets: ["latin"],
+  weight: "400",
 });
 
 export const metadata: Metadata = {
-  title: "The Daily Bugle",
-  description: "Jornal digital com notícias, chatbot e jogos.",
+  title: {
+    default: "The Daily Bugle",
+    template: "%s · The Daily Bugle",
+  },
+  description: "Jornal digital com notícias em tempo real, chatbot Redator-Chefe e jogos diários.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f3ead6",
 };
 
 export default function RootLayout({
@@ -24,10 +48,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
+      <body className={`${display.variable} ${body.variable} ${mono.variable} ${blackletter.variable}`}>
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

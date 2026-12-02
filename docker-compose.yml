@@ -1,0 +1,58 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: daily_bugle_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-bugle_db}
+      MYSQL_USER: ${MYSQL_USER:-daily_bugle}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-daily_bugle_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-daily_bugle_root_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - daily_bugle_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: daily_bugle_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-mysql+pymysql://daily_bugle:daily_bugle_password@db:3306/bugle_db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-sua_chave_de_api_aqui}
+      EMAIL_FROM: ${EMAIL_FROM:-onboarding@resend.dev}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend-next
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    container_name: daily_bugle_frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  daily_bugle_mysql_data:
