@@ -14,5 +14,7 @@ frontend-next/.next/
 frontend-next/out/
 frontend-next/.env.local
 
+mysql_data/
+
 .DS_Store
 Thumbs.db
