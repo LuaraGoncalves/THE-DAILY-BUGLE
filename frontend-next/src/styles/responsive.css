@@ -1,0 +1,128 @@
+/* Ajustes para telas menores e para quem prefere menos animação. */
+
+@media (max-width: 1080px) {
+  .front-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .front-grid > .column-main {
+    grid-column: 1 / -1;
+    order: -1;
+    border-left: none !important;
+    padding-left: 0 !important;
+  }
+
+  .front-grid > .column-left {
+    border-left: none !important;
+    padding-left: 0 !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body {
+    font-size: 14.5px;
+  }
+
+  .page {
+    margin: 0;
+  }
+
+  .utility-date {
+    display: none;
+  }
+
+  .utility-bar {
+    justify-content: flex-end;
+  }
+
+  .nameplate {
+    grid-template-columns: 1fr;
+  }
+
+  .nameplate-ear {
+    display: none;
+  }
+
+  .section-nav a {
+    padding: 10px 11px;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+
+  .section-nav a.active::after {
+    left: 11px;
+    right: 11px;
+  }
+
+  .front-grid,
+  .games-grid,
+  .plans,
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .front-grid > .column + .column {
+    border-left: none;
+    padding-left: 0;
+    border-top: 3px double var(--rule);
+    padding-top: 24px;
+  }
+
+  .headline-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lead {
+    min-height: 340px;
+  }
+
+  .chat-log {
+    height: 340px;
+  }
+
+  .chat-input {
+    flex-direction: column;
+  }
+
+  .crossword-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crossword {
+    max-width: 280px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .footer-note {
+    text-align: left;
+  }
+
+  .feed-search {
+    max-width: none;
+  }
+
+  .notice {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .ticker-items {
+    animation: none;
+  }
+
+  .ticker-track {
+    overflow-x: auto;
+  }
+}

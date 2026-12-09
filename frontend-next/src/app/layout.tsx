@@ -1,7 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Libre_Baskerville, IBM_Plex_Mono, UnifrakturMaguntia } from "next/font/google";
-import { AuthProvider } from "@/components/AuthProvider";
-import "./globals.css";
+import { AuthProvider } from "@/features/auth/AuthProvider";
+// Estilos globais, do mais genérico ao mais específico (responsive.css fica por último)
+import "@/styles/tokens.css";
+import "@/styles/base.css";
+import "@/styles/layout.css";
+import "@/styles/components.css";
+import "@/styles/frontpage.css";
+import "@/styles/chat.css";
+import "@/styles/feed.css";
+import "@/styles/games.css";
+import "@/styles/subscription.css";
+import "@/styles/responsive.css";
 
 const display = Playfair_Display({
   variable: "--font-display",

@@ -142,29 +142,62 @@ POST   /login
 POST   /subscribe
 ```
 
-## Estrutura
+## Arquitetura
+
+### Backend (FastAPI) — em camadas
+
+Cada camada só conversa com a de baixo: as **rotas** tratam HTTP, os **services**
+guardam as regras de negócio e o **core** concentra configuração, banco e log.
 
 ```text
-THE-DAILY-BUGLE/
-├── backend/
-│   ├── bot/
-│   ├── models/
-│   ├── routes/
-│   ├── utils/
-│   ├── Dockerfile
-│   ├── database.py
-│   ├── main.py
-│   ├── scraper.py
-│   ├── seed.py
-│   └── requirements.txt
-├── frontend-next/
-│   ├── public/
-│   ├── src/
-│   ├── Dockerfile
-│   └── package.json
-├── docker-compose.yml
-├── .env.example
-└── README.md
+backend/
+├── main.py                  # entrada: `uvicorn main:app`
+├── seed.py                  # atalho: `python seed.py`
+├── app/
+│   ├── main.py              # monta a aplicação (middlewares, erros, rotas)
+│   ├── core/                # config (.env), banco, log, segurança, erros
+│   ├── models/              # tabelas do SQLAlchemy
+│   ├── schemas/             # formatos de entrada/saída da API (Pydantic)
+│   ├── services/            # regras de negócio, sem nada de HTTP
+│   │   ├── auth.py          # cadastro em duas etapas e login
+│   │   ├── verification.py  # códigos pendentes (expiração, tentativas)
+│   │   ├── email.py         # envio via Resend (ou código no terminal)
+│   │   ├── games.py         # jogos do dia e correção das respostas
+│   │   ├── comic.py         # tirinha do XKCD
+│   │   ├── chat/            # interpretação das mensagens e histórico
+│   │   └── news/            # fontes, raspagem, busca e cache
+│   ├── api/
+│   │   ├── deps.py          # dependências (cookie anônimo do chat)
+│   │   └── routes/          # um arquivo por grupo de rotas
+│   └── data/seed.py         # conteúdo inicial dos jogos
+└── tests/                   # testes com pytest (sem internet, banco em memória)
+```
+
+Para rodar os testes:
+
+```powershell
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+### Frontend (Next.js) — por funcionalidade
+
+```text
+frontend-next/src/
+├── app/                # páginas: só montam as peças
+├── features/           # cada funcionalidade com seus componentes e hooks
+│   ├── auth/           # login, cadastro e leitor logado
+│   ├── chat/           # Redator-Chefe
+│   ├── news/           # manchetes, teletipo, timeline, indicadores
+│   ├── frontpage/      # colunas da capa
+│   ├── games/          # enigma, lógica, quiz, cruzadas, tirinha
+│   └── subscription/   # planos
+├── components/         # peças genéricas (cabeçalho, rodapé, esqueletos)
+├── lib/
+│   ├── api/            # cliente HTTP, tipos e uma função por endpoint
+│   └── useRequest.ts   # estado padrão de requisições
+└── styles/             # CSS dividido por área (tokens.css tem as cores e fontes)
 ```
 
 ## Observacoes

@@ -1,0 +1,26 @@
+/* Tokens de design: cores, fontes, espaçamentos. Mude aqui para alterar o tema inteiro. */
+
+:root {
+  --paper: #f3ead6;
+  --paper-light: #faf5e9;
+  --paper-dark: #e8dcc2;
+  --ink: #1b1813;
+  --ink-soft: #4a4337;
+  --ink-faint: #8a7f6c;
+  --rule: #2a251d;
+  --rule-soft: rgba(42, 37, 29, 0.22);
+  --accent: #a3221a;
+  --accent-dark: #7d1912;
+  --success: #2f5d2a;
+  --success-bg: #e3ead2;
+  --error-bg: #f3dcd3;
+
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Courier New", monospace;
+  --font-blackletter: "UnifrakturMaguntia", "Playfair Display", serif;
+
+  --radius: 2px;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 12px 32px -18px rgba(40, 28, 10, 0.45);
+  --gap: clamp(1.25rem, 3vw, 2.5rem);
+}
